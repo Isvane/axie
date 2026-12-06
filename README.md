@@ -1,6 +1,6 @@
 # axie
 
-An async Rust backend service built to go beyond simple tutorial projects and handle real-world API stuff "properly".
+An async Rust backend service built to go beyond simple tutorial projects.
 
 ---
 
