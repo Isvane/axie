@@ -5,50 +5,234 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <title>Asset Not Found</title>
         <style>
+            :root {
+                --bg: black;
+                --card: #ffffff;
+                --text-main: #1f2937;
+                --text-sub: #374151;
+                --text-muted: #6b7280;
+                --accent: #94a3b8;
+                --scan: #6366f1;
+            }
+
             body {
                 font-family:
                     -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
                     Helvetica, Arial, sans-serif;
-                background-color: #f9fafb;
-                color: #1f2937;
+                background-color: var(--bg);
+                background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+                background-size: 24px 24px;
+                animation: gridDrift 20s linear infinite;
+                color: var(--text-main);
                 display: flex;
                 align-items: center;
                 justify-content: center;
                 height: 100vh;
                 margin: 0;
+                overflow: hidden;
             }
+
             .container {
                 text-align: center;
-                padding: 2rem;
-                background: white;
-                border-radius: 12px;
+                padding: 2.5rem 2rem;
+                background: var(--card);
+                border-radius: 16px;
                 box-shadow:
-                    0 4px 6px -1px rgba(0, 0, 0, 0.1),
-                    0 2px 4px -1px rgba(0, 0, 0, 0.06);
+                    0 10px 25px -5px rgba(0, 0, 0, 0.06),
+                    0 4px 10px -2px rgba(0, 0, 0, 0.04);
+                border: 1px solid rgba(226, 232, 240, 0.8);
                 max-width: 400px;
                 width: 90%;
+                animation: cardAppear 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+                transition: transform 0.3s ease, box-shadow 0.3s ease;
             }
-            h1 {
+
+            .container:hover {
+                transform: translateY(-2px);
+                box-shadow:
+                    0 16px 30px -6px rgba(0, 0, 0, 0.08),
+                    0 6px 12px -3px rgba(0, 0, 0, 0.05);
+            }
+
+            .code {
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                gap: 0.45rem;
+                margin: 0 0 0.25rem;
                 font-size: 4rem;
-                margin: 0;
-                color: #94a3b8;
                 font-weight: 300;
+                color: var(--accent);
+                line-height: 1;
+                user-select: none;
             }
+
+            .digit {
+                display: inline-block;
+                animation: floatDigit 4.5s ease-in-out infinite;
+            }
+
+            .digit.right {
+                animation-delay: -2.25s;
+            }
+
+            .missing-slot {
+                position: relative;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 2.5rem;
+                height: 3.1rem;
+                border: 2px dashed var(--accent);
+                border-radius: 10px;
+                background: rgba(248, 250, 252, 0.9);
+                transition: border-color 0.3s ease, transform 0.3s ease;
+            }
+
+            .container:hover .missing-slot {
+                border-color: var(--scan);
+                transform: scale(1.05);
+            }
+
+            .missing-slot::before {
+                content: "";
+                position: absolute;
+                inset: -3px;
+                border-radius: 12px;
+                border: 1.5px solid var(--scan);
+                opacity: 0;
+                animation: sonarPing 3.2s cubic-bezier(0.2, 0.8, 0.4, 1) infinite;
+            }
+
+            .scanner-beam {
+                position: absolute;
+                left: 4px;
+                right: 4px;
+                top: 6px;
+                height: 2px;
+                border-radius: 2px;
+                background: linear-gradient(
+                    90deg,
+                    transparent,
+                    var(--scan),
+                    transparent
+                );
+                box-shadow: 0 2px 8px rgba(99, 102, 241, 0.45);
+                animation: scanSweep 3.2s ease-in-out infinite;
+            }
+
+            .empty-indicator {
+                font-size: 0.85rem;
+                font-weight: 600;
+                color: var(--scan);
+                opacity: 0;
+                animation: blinkSignal 3.2s ease-in-out infinite;
+            }
+
             h2 {
                 font-size: 1.5rem;
-                margin-top: 0.5rem;
-                color: #374151;
+                margin: 0.75rem 0 0.5rem;
+                color: var(--text-sub);
             }
+
             p {
-                color: #6b7280;
-                line-height: 1.5;
+                color: var(--text-muted);
+                line-height: 1.55;
                 font-size: 0.95rem;
+                margin: 0;
+            }
+
+            @keyframes cardAppear {
+                from {
+                    opacity: 0;
+                    transform: translateY(14px) scale(0.98);
+                }
+                to {
+                    opacity: 1;
+                    transform: translateY(0) scale(1);
+                }
+            }
+
+            @keyframes gridDrift {
+                from {
+                    background-position: 0 0;
+                }
+                to {
+                    background-position: 24px 24px;
+                }
+            }
+
+            @keyframes floatDigit {
+                0%,
+                100% {
+                    transform: translateY(0);
+                }
+                50% {
+                    transform: translateY(-4px);
+                }
+            }
+
+            @keyframes scanSweep {
+                0%,
+                100% {
+                    transform: translateY(0);
+                    opacity: 0.2;
+                }
+                50% {
+                    transform: translateY(34px);
+                    opacity: 1;
+                }
+            }
+
+            @keyframes sonarPing {
+                0% {
+                    transform: scale(0.95);
+                    opacity: 0.55;
+                }
+                70%,
+                100% {
+                    transform: scale(1.45);
+                    opacity: 0;
+                }
+            }
+
+            @keyframes blinkSignal {
+                0%,
+                45%,
+                100% {
+                    opacity: 0;
+                    transform: scale(0.8);
+                }
+                65%,
+                80% {
+                    opacity: 0.85;
+                    transform: scale(1);
+                }
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                *,
+                *::before,
+                *::after {
+                    animation: none !important;
+                    transition: none !important;
+                }
+                .empty-indicator {
+                    opacity: 0.7;
+                }
             }
         </style>
     </head>
     <body>
         <div class="container">
-            <h1>404</h1>
+            <h1 class="code" aria-label="404">
+                <span class="digit" aria-hidden="true">4</span>
+                <span class="missing-slot" aria-hidden="true">
+                    <span class="scanner-beam"></span>
+                    <span class="empty-indicator">?</span>
+                </span>
+                <span class="digit right" aria-hidden="true">4</span>
+            </h1>
             <h2>Resource Missing</h2>
             <p>
                 We couldn't find the asset you're looking for. Double-check the
