@@ -10,24 +10,27 @@ An async Rust backend service built to go beyond simple tutorial projects.
 # Environment Setup
 cp .env.example .env
 
-# Launch Service & Postgres Container
+# Launch Pingora Proxy (:8080), Web Service, & Postgres Container
 docker compose up --build
 
 # Run Test (in-memory)
 cargo test
 ```
 
+Once running, external traffic enters through the Pingora reverse proxy at `http://localhost:8080`, while the `axie` service (`web:3000`) remains isolated on the internal Docker network.
+
 ---
 
 ## Architecture
 
+- **Pingora Reverse Proxy (`proxy`):** A dedicated workspace crate built on Cloudflare's `pingora` (`ProxyHttp`). Listens on port `8080`, shields the `axie` container from direct external exposure, manages upstream connections to `web:3000`, and overwrites `X-Forwarded-For` with the client's socket IP (`as_inet().ip()`) to prevent IP spoofing.
 - **Axum & Tokio:** Built on Axum web framework powered by Tokio's async runtime.
 - **Casbin Authorization Engine:** Uses `casbin` (RBAC model) wrapped in an `Arc<Enforcer>` inside app state. Requests to protected routes pass through custom Axum middleware (`casbin_enforce`) that checks the request path, HTTP method, and user role against policy rules.
 - **Non-blocking Auth & Lazy Keys:** Argon2 password hashing runs off the async thread pool using `tokio::task::spawn_blocking` to prevent event loop starvation. JWT encoding/decoding keys are lazily initialized at startup using `std::sync::LazyLock`.
 - **Token Rotation & Reuse Detection:** Issues short-lived JWT access tokens (15m) paired with cryptographically random, SHA-256 hashed refresh tokens (7d) persisted in Postgres. Refresh tokens are single-use and rotate on every `/refresh` call; replaying a previously revoked token automatically revokes all active sessions for that user.
 - **Database & Automatic Migrations:** Powered by `Postgres` and `toasty` ORM with embedded migrations (`toasty::embed_migrations!`) applied automatically on startup.
 - **Traffic & Request Safeguards:**
-  - Rate-limiting via `tower-governor` using `SmartIpKeyExtractor`.
+  - Per-IP rate-limiting via `tower-governor` using `SmartIpKeyExtractor` (reading the `X-Forwarded-For` IP injected by Pingora).
   - Request timeout protection (`TimeoutLayer`) capping requests at 10 seconds.
   - Structured tracing via `tower-http` (`TraceLayer`) and `tracing-subscriber`.
 - **Jemalloc Allocator:** Overrides the default memory allocator with `tikv-jemallocator` on non-MSVC targets for enhanced memory performance under high concurrent load.

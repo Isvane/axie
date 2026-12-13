@@ -1,6 +1,11 @@
-FROM lukemathwalker/cargo-chef:latest-rust-alpine AS chef
+FROM lukemathwalker/cargo-chef:latest-rust-bookworm AS chef
 WORKDIR /app
-RUN apk add --no-cache build-base musl-dev tzdata
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    cmake \
+    perl \
+    clang \
+    libclang-dev \
+    && rm -rf /var/lib/apt/lists/*
 
 FROM chef AS planner
 COPY . .
@@ -11,21 +16,23 @@ COPY --from=planner /app/recipe.json recipe.json
 RUN cargo chef cook --release --recipe-path recipe.json
 
 COPY . .
-RUN cargo build --release --bin axie
+RUN cargo build --release --workspace --bin axie --bin proxy
 
-FROM scratch AS runtime
+FROM debian:bookworm-slim AS runtime
 WORKDIR /app
-
-COPY --from=chef /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
-COPY --from=chef /usr/share/zoneinfo /usr/share/zoneinfo
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
+    tzdata \
+    && rm -rf /var/lib/apt/lists/*
 
 COPY ./public /app/public
 COPY ./rbac_model.conf /app/rbac_model.conf
 COPY ./rbac_policy.csv /app/rbac_policy.csv
 
 COPY --from=builder /app/target/release/axie /app/axie
+COPY --from=builder /app/target/release/proxy /app/proxy
 
-EXPOSE 3000
+EXPOSE 3000 8080
 
 ENV RUST_LOG="warn,axie=info"
 
