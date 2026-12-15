@@ -10,20 +10,20 @@ An async Rust backend service built to go beyond simple tutorial projects.
 # Environment Setup
 cp .env.example .env
 
-# Launch Pingora Proxy (:8080), Web Service, & Postgres Container
+# Launch Pingora Proxy (:8080), Web Service Replicas, & Postgres Container
 docker compose up --build
 
 # Run Test (in-memory)
 cargo test
 ```
 
-Once running, external traffic enters through the Pingora reverse proxy at `http://localhost:8080`, while the `axie` service (`web:3000`) remains isolated on the internal Docker network.
+Once running, external traffic enters through the Pingora reverse proxy at `http://localhost:8080`, which round-robin load-balances requests across two `axie` instances (`web:3000`) isolated on the internal Docker network.
 
 ---
 
 ## Architecture
 
-- **Pingora Reverse Proxy (`proxy`):** A dedicated workspace crate built on Cloudflare's `pingora` (`ProxyHttp`). Listens on port `8080`, shields the `axie` container from direct external exposure, manages upstream connections to `web:3000`, and overwrites `X-Forwarded-For` with the client's socket IP (`as_inet().ip()`) to prevent IP spoofing.
+- **Pingora Reverse Proxy & Load Balancer (`proxy`):** A dedicated workspace crate built on Cloudflare's `pingora` (`ProxyHttp` and `RoundRobin` load balancing). Listens on port `8080`, shields the `axie` containers from direct external exposure, resolves and distributes upstream traffic across replicated `web:3000` instances, sets `X-Forwarded-Proto`, and overwrites `X-Forwarded-For` with the client's socket IP (`as_inet().ip()`) to prevent IP spoofing.
 - **Axum & Tokio:** Built on Axum web framework powered by Tokio's async runtime.
 - **Casbin Authorization Engine:** Uses `casbin` (RBAC model) wrapped in an `Arc<Enforcer>` inside app state. Requests to protected routes pass through custom Axum middleware (`casbin_enforce`) that checks the request path, HTTP method, and user role against policy rules.
 - **Non-blocking Auth & Lazy Keys:** Argon2 password hashing runs off the async thread pool using `tokio::task::spawn_blocking` to prevent event loop starvation. JWT encoding/decoding keys are lazily initialized at startup using `std::sync::LazyLock`.

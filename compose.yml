@@ -22,6 +22,8 @@ services:
     environment:
       - DATABASE_URL=postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres_db:5432/${POSTGRES_DB}
       - RUST_LOG=debug
+    deploy:
+      replicas: 2
     volumes:
       - ./public:/app/public
     depends_on:
