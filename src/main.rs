@@ -138,7 +138,7 @@ pub(crate) async fn app(db: toasty::db::Db) -> Router {
         .merge(protected_routes)
         .nest_service("/assets", ServeDir::new("public"))
         .fallback_service(
-            ServeDir::new("public").not_found_service(ServeFile::new("public/index.html")),
+            ServeDir::new("public").not_found_service(ServeFile::new("public/404.html")),
         )
         .layer(GovernorLayer::new(governor_conf))
         .layer((
